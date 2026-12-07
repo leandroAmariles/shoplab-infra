@@ -12,4 +12,4 @@ resources:
 images:
 - name: ghcr.io/leandroamariles/chat-service
   newName: ghcr.io/leandroamariles/chat-service
-  newTag: v0.3.0
+  newTag: v0.4.0
