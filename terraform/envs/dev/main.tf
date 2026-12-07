@@ -51,20 +51,3 @@ module "platform" {
 
   depends_on = [module.eks]
 }
-
-# Demostración: un ExternalSecret que copia un secreto de Secrets Manager (Floci) a un Secret del clúster.
-resource "helm_release" "demo_external_secret" {
-  name             = "demo-external-secret"
-  namespace        = "demo"
-  create_namespace = true
-  chart            = "${path.module}/charts/demo-external-secret"
-
-  values = [yamlencode({
-    remoteKey = "/shoplab/${var.environment}/postgres-password"
-  })]
-
-  wait    = true
-  timeout = 300
-
-  depends_on = [module.platform, module.secrets]
-}

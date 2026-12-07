@@ -88,8 +88,6 @@ No hace falta ninguna credencial de AWS: las que usa el proveedor son ficticias 
 - Los valores se proporcionan siempre desde fuera del repositorio: `secrets.auto.tfvars` (ignorado por git) o
   `TF_VAR_secrets`. Si faltan, `make up` se detiene antes de levantar nada y explica qué hacer.
 - Los secretos se crean en Secrets Manager con el prefijo `/shoplab/<ambiente>/` y los parámetros en SSM.
-- El entorno incluye un `ExternalSecret` de demostración en el namespace `demo` que copia
-  `/shoplab/dev/postgres-password` a un `Secret` del clúster.
 - El estado remoto contiene los valores en claro: vive solo en el emulador local. `make scan` busca credenciales
   en el historial y en los cambios del área de preparación de git (gitleaks vía Docker).
 
