@@ -22,6 +22,11 @@ resource "helm_release" "kube_prometheus_stack" {
       enabled = false
     }
     prometheus = {
+      # kubelet y apiserver se recogen con el token proyectado del pod de Prometheus, que rota el kubelet. El chart por
+      # defecto usa un Secret de token legado, y en el k3s de Floci ese token da 401: el controller-manager lo firma con
+      # la clave propia de k3s y el apiserver solo verifica con la que Floci le pasa en service-account-key-file (LAB-148).
+      serviceAccount          = { createTokenSecret = false }
+      controlPlaneScrapeClass = { enabled = true }
       prometheusSpec = {
         retention = "6h"
         # Con los valores por defecto del chart, Prometheus solo selecciona ServiceMonitor y PrometheusRule con la
