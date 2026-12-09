@@ -26,6 +26,11 @@ for overlay in ${OVERLAYS//,/ }; do
   targets+=("$KUSTOMIZE_DIR/$overlay|$overlay")
 done
 targets+=("$ARGOCD_DIR|argocd")
+# Los componentes opcionales no entran en el overlay dev (LAB-150), pero se validan igual: mismo kubeconform y mismas
+# políticas que cuando Langfuse formaba parte de dev.
+for optional in ${OPTIONAL_COMPONENTS_LIST//,/ }; do
+  targets+=("$OPTIONAL_DIR/$optional|optional-$optional")
+done
 for target in "${targets[@]}"; do
   rel="${target%%|*}"; name="${target##*|}"
   dir="$ROOT/$rel"
@@ -45,6 +50,30 @@ for target in "${targets[@]}"; do
   fi
   log "kubeconform: $rel ($resources recursos)"
   kubeconform -strict -summary -schema-location default -schema-location "$CRD_SCHEMAS" "$out" || fail=1
+done
+
+# La Application de cada componente opcional la añade Terraform a la raíz como componente de kustomize: se valida su
+# manifiesto y que el componente se pueda incorporar a la raíz (con el mismo mecanismo que usa Argo CD).
+for optional in ${OPTIONAL_COMPONENTS_LIST//,/ }; do
+  comp="$ROOT/$OPTIONAL_ARGOCD_DIR/$optional"
+  if [ ! -f "$comp/kustomization.yaml" ] || [ ! -f "$comp/application-$optional.yaml" ]; then
+    fail_msg "falta el componente opcional '$optional' ($OPTIONAL_ARGOCD_DIR/$optional)"
+    fail=1; continue
+  fi
+  with="$RENDER_DIR/with-$optional"; mkdir -p "$with"
+  cp -r "$ROOT/$ARGOCD_DIR" "$with/argocd"; cp -r "$ROOT/$OPTIONAL_ARGOCD_DIR" "$with/argocd-optional"
+  (cd "$with/argocd" && kustomize edit add component "../argocd-optional/$optional")     || { fail_msg "no se pudo añadir el componente '$optional' a $ARGOCD_DIR"; fail=1; continue; }
+  if ! kustomize build "$with/argocd" > "$RENDER_DIR/argocd-with-$optional.yaml"; then
+    fail_msg "kustomize build falló en $ARGOCD_DIR con el componente '$optional'"
+    fail=1; continue
+  fi
+  if [ -z "$(yq eval --no-doc 'select(.kind == "Application" and .metadata.name == "shoplab-'"$optional"'") | .metadata.name'     "$RENDER_DIR/argocd-with-$optional.yaml")" ]; then
+    fail_msg "el componente '$optional' no añade la Application shoplab-$optional a la raíz"
+    fail=1; continue
+  fi
+  log "kubeconform: $OPTIONAL_ARGOCD_DIR/$optional"
+  kubeconform -strict -summary -schema-location default -schema-location "$CRD_SCHEMAS"     "$RENDER_DIR/argocd-with-$optional.yaml" || fail=1
+  rm -rf "$with"
 done
 
 # La Application raíz (root.yaml) vive junto a la de dev pero no entra en el kustomization: la crea Terraform y no

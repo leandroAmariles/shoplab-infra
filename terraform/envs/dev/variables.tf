@@ -61,3 +61,14 @@ variable "parameters" {
   type        = map(string)
   default     = {}
 }
+
+variable "optional_components" {
+  description = "Componentes opcionales de dev (langfuse, grafana). Por defecto ninguno: con todo el nodo de 8,8 GiB pasa del 100 % de memoria (LAB-150, docs/capacidad-dev.md). make up los fija con OPTIONAL_COMPONENTS"
+  type        = set(string)
+  default     = []
+
+  validation {
+    condition     = alltrue([for c in var.optional_components : contains(["langfuse", "grafana"], c)])
+    error_message = "optional_components solo admite langfuse y grafana"
+  }
+}

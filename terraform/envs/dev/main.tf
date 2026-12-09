@@ -15,6 +15,10 @@ locals {
 
   # Application raíz de Argo CD: el manifiesto vive en git (k8s/argocd/root.yaml) y Terraform solo lo crea al arrancar.
   argocd_root = yamldecode(file("${path.module}/../../../k8s/argocd/root.yaml"))
+
+  # Componentes opcionales (LAB-150): cada uno cuesta memoria del nodo de 8,8 GiB (docs/capacidad-dev.md).
+  #   langfuse: una Application más en la raíz (k8s/argocd-optional/langfuse); grafana: se instala con la monitorización.
+  argocd_components = [for c in sort(tolist(var.optional_components)) : "../argocd-optional/${c}" if c == "langfuse"]
 }
 
 module "eks" {
@@ -48,6 +52,8 @@ module "platform" {
   secrets_endpoint              = local.cluster_secrets_endpoint
   argocd_redis_image_repository = var.argocd_redis_image_repository
   argocd_initial_app            = local.argocd_root
+  argocd_components             = local.argocd_components
+  grafana_enabled               = contains(var.optional_components, "grafana")
 
   depends_on = [module.eks]
 }

@@ -79,3 +79,20 @@ variable "argocd_admin_password_hash" {
     error_message = "argocd_admin_password_hash debe ser un hash bcrypt (formato $2a$10$...)"
   }
 }
+
+variable "grafana_enabled" {
+  description = "Instala Grafana con la pila de monitorización. Es opcional en dev (LAB-150): consume ~0,7 GiB del nodo"
+  type        = bool
+  default     = true
+}
+
+variable "argocd_components" {
+  description = "Componentes kustomize opcionales que se añaden a lo que sincroniza la Application raíz, relativos a k8s/argocd (p. ej. ../argocd-optional/langfuse)"
+  type        = list(string)
+  default     = []
+
+  validation {
+    condition     = alltrue([for c in var.argocd_components : can(regex("^[.][.]/argocd-optional/[a-z0-9-]+$", c))])
+    error_message = "Cada componente debe ser ../argocd-optional/<nombre>: solo se admiten los de k8s/argocd-optional"
+  }
+}

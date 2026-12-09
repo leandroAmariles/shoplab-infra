@@ -44,7 +44,11 @@ resource "helm_release" "kube_prometheus_stack" {
         resources                               = { requests = { cpu = "100m", memory = "400Mi" } }
       }
     }
-    grafana = { resources = { requests = { cpu = "50m", memory = "128Mi" } } }
+    # Grafana es opcional (LAB-150): consume ~0,7 GiB del nodo de 8,8 GiB. El ambiente dev la desactiva por defecto.
+    grafana = {
+      enabled   = var.grafana_enabled
+      resources = { requests = { cpu = "50m", memory = "128Mi" } }
+    }
   })]
 
   wait    = true

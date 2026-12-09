@@ -10,6 +10,7 @@ uso local con docker compose están en `docs/observabilidad.md` de `shoplab-help
 | kube-prometheus-stack con Alertmanager activo | `terraform/modules/platform/monitoring.tf` | Terraform (`make up`) |
 | `ServiceMonitor/backend` | `k8s/base/backend/servicemonitor.yaml` | Argo CD (`shoplab-dev`) |
 | `PrometheusRule/backend` (alerta `BackendDown`) | `k8s/base/backend/prometheusrule.yaml` | Argo CD (`shoplab-dev`) |
+| Grafana (opcional, LAB-150: `make up OPTIONAL_COMPONENTS=grafana`) | `terraform/modules/platform/monitoring.tf` | Terraform (`make up`) |
 | Dashboards de Grafana (3 `ConfigMap` en `monitoring`) | `infra/observability/` de **shoplab-helpdesk** | Argo CD (`shoplab-observability`) |
 
 - Prometheus selecciona **todos** los `ServiceMonitor` y `PrometheusRule` (`serviceMonitorSelectorNilUsesHelmValues` y
@@ -68,9 +69,12 @@ fusionar, es lo esperado hasta que el despliegue continuo (LAB-81) publique una 
 
 ## Langfuse (LAB-64)
 
+> **Opcional desde LAB-150**: por defecto no se instala (consume ~2,3 GiB del nodo de 8,8 GiB). `make up
+> OPTIONAL_COMPONENTS=langfuse` lo despliega; ver [capacidad-dev.md](capacidad-dev.md). Lo mismo para Grafana.
+
 Langfuse guarda una traza por cada turno del chat (pregunta, prompt, fragmentos recuperados con su puntuación, herramientas,
-tokens y coste). En `shoplab-dev` Argo CD despliega seis cargas desde `k8s/base/langfuse/`, todas con versión fija y
-`securityContext` endurecido:
+tokens y coste). Cuando se pide, Argo CD lo despliega con su propia Application (`shoplab-langfuse`) desde `k8s/optional/langfuse/`
+(que reutiliza `k8s/base/langfuse/`): seis cargas, todas con versión fija y `securityContext` endurecido:
 
 | Carga | Tipo | Imagen | Datos |
 |---|---|---|---|
