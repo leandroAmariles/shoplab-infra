@@ -35,6 +35,14 @@ resume_cluster() {
   local container="floci-aws-eks-shoplab-$ENV_NAME" kubeconfig="$ENV_DIR/kubeconfig.yaml"
   [ -f "$kubeconfig" ] && command -v kubectl >/dev/null && docker volume inspect "$container" >/dev/null 2>&1 || return 0
 
+  # Si el contenedor sigue existiendo pero parado (p. ej. Docker se reinició o Floci lo detuvo al apagarse), Floci no lo
+  # recrea y la API nunca responde; el `docker exec` de modules/eks/scripts/k3s-kubeconfig.sh falla sobre un contenedor
+  # parado. Se arranca el mismo contenedor: no se borra ni recrea nada.
+  if [ "$(docker inspect -f '{{.State.Running}}' "$container" 2>/dev/null)" = false ]; then
+    log "arrancando el contenedor del clúster detenido ($container)"
+    docker start "$container" >/dev/null || log "AVISO: no se pudo arrancar $container"
+  fi
+
   # Floci recrea el contenedor desde el volumen al recibir la primera consulta de EKS, no al arrancar.
   log "reanudando el clúster existente"
   curl -s -m 30 -H "Authorization: AWS4-HMAC-SHA256 Credential=test/20260101/us-east-1/eks/aws4_request, SignedHeaders=host, Signature=x" \
