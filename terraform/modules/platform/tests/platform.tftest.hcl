@@ -314,3 +314,19 @@ run "rejects_a_plaintext_argocd_admin_password" {
 
   expect_failures = [var.argocd_admin_password_hash]
 }
+
+# LAB-148: el apiserver de Floci solo verifica los tokens firmados con su clave, y el controller-manager de k3s firma los
+# tokens legados (Secret kubernetes.io/service-account-token) con otra. Con el Secret, kubelet y apiserver dan 401.
+run "scrapes_the_control_plane_with_the_projected_token" {
+  command = plan
+
+  assert {
+    condition     = yamldecode(helm_release.kube_prometheus_stack.values[0]).prometheus.controlPlaneScrapeClass.enabled == true
+    error_message = "Prometheus debe recoger kubelet y apiserver con la scrape class que usa el token proyectado del pod"
+  }
+
+  assert {
+    condition     = yamldecode(helm_release.kube_prometheus_stack.values[0]).prometheus.serviceAccount.createTokenSecret == false
+    error_message = "No debe crearse el Secret de token legado: su firma no la verifica el apiserver de Floci"
+  }
+}
