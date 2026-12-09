@@ -5,6 +5,9 @@
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
 PID_FILE="$ENV_DIR/.port-forward.pid"
+# En Git Bash (Windows) `kill` solo alcanza a procesos de la propia sesión de bash: los túneles que dejó un make anterior
+# sobrevivían y ocupaban los puertos. Se guarda también el PID de Windows para cerrarlos con taskkill.
+WINPID_FILE="$ENV_DIR/.port-forward.winpid"
 LOG_FILE="$ENV_DIR/.port-forward.log"
 INGRESS_PORT="${INGRESS_PORT:-8080}"
 KUBECONFIG_FILE="$ENV_DIR/kubeconfig.yaml"
@@ -15,6 +18,15 @@ stop_forward() {
       [ -z "$pid" ] || kill "${pid%$'\r'}" >/dev/null 2>&1 || true
     done < "$PID_FILE"
     rm -f "$PID_FILE"
+  fi
+  if [ -f "$WINPID_FILE" ]; then
+    if command -v taskkill >/dev/null 2>&1; then
+      while read -r winpid; do
+        winpid="${winpid%$'\r'}"
+        [ -z "$winpid" ] || taskkill //F //PID "$winpid" >/dev/null 2>&1 || true
+      done < "$WINPID_FILE"
+    fi
+    rm -f "$WINPID_FILE"
   fi
 }
 
@@ -36,6 +48,7 @@ kc -n ingress-nginx rollout status deploy/ingress-nginx-controller --timeout=300
 start_forward() {
   nohup kubectl --kubeconfig "$KUBECONFIG_FILE" -n "$1" port-forward "svc/$2" "$3" >>"$LOG_FILE" 2>&1 &
   echo $! >> "$PID_FILE"
+  if [ -r "/proc/$!/winpid" ]; then { tr -d '\r\n' < "/proc/$!/winpid"; echo; } >> "$WINPID_FILE"; fi
   disown 2>/dev/null || true
 }
 
@@ -121,10 +134,9 @@ cat >&2 <<SUMMARY
 [shoplab-infra] Servicios accesibles en tu máquina
   $(mark ingress)  Argo CD       http://argocd.localtest.me:$INGRESS_PORT        usuario admin / contraseña admin
   $(mark ingress)  App ShopLab   http://shoplab.localtest.me:$INGRESS_PORT       (/api -> gateway, / -> frontend)
-  $(mark grafana)  Grafana       http://localhost:3000                       usuario admin; contraseña:
-                                 kubectl --kubeconfig $KUBECONFIG_FILE -n monitoring get secret kube-prometheus-stack-grafana -o jsonpath='{.data.admin-password}' | base64 -d
+  $(mark grafana)  Grafana       http://localhost:3000                       usuario admin / contraseña admin
   $(mark litellm)  LiteLLM       http://localhost:4000/v1                    gateway de modelos (make quality lo usa con la clave eval)
-  $(mark langfuse)  Langfuse       http://localhost:3001                       trazas del asistente y puntuaciones de calidad
+  $(mark langfuse)  Langfuse       http://localhost:3001                       usuario admin@shoplab.local / contraseña admin
   $(mark prometheus)  Prometheus    http://localhost:9090
   $(mark alertmanager)  Alertmanager  http://localhost:9093
   $(mark floci)  Floci (API AWS) http://localhost:4566

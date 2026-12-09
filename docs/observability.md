@@ -92,7 +92,7 @@ claves del proyecto, que salen del mismo secreto que usa Langfuse para crearlo.
 
 ```bash
 kubectl -n shoplab-dev port-forward svc/langfuse-web 3001:3000
-# http://localhost:3001  (usuario admin@shoplab.local, contraseña = LANGFUSE_INIT_USER_PASSWORD del secreto)
+# http://localhost:3001  (usuario admin@shoplab.local, contraseña admin: `make up` la fija en dev local)
 ```
 
 Es el puerto 3001 porque `NEXTAUTH_URL` vale `http://localhost:3001`; con otro puerto local el inicio de sesión falla.
@@ -108,7 +108,7 @@ Un solo secreto de Secrets Manager con un JSON de diez claves (Terraform lo crea
 | `SALT`, `NEXTAUTH_SECRET` | secretos de la aplicación |
 | `ENCRYPTION_KEY` | 64 caracteres hexadecimales (`openssl rand -hex 32`) |
 | `LANGFUSE_INIT_PROJECT_PUBLIC_KEY`, `LANGFUSE_INIT_PROJECT_SECRET_KEY` | claves del proyecto (`pk-lf-…`, `sk-lf-…`); también las lee el backend |
-| `LANGFUSE_INIT_USER_PASSWORD` | contraseña del usuario inicial |
+| `LANGFUSE_INIT_USER_PASSWORD` | contraseña del usuario inicial (`ensure-secrets.sh` genera `admin`; solo se aplica al crear el usuario, no cambia la de uno existente) |
 
 Cárgalo desde `terraform/envs/dev/secrets.auto.tfvars` (no versionado; el ejemplo está en
 `secrets.auto.tfvars.example`) como una cadena JSON en la entrada `langfuse`. Evita caracteres especiales en

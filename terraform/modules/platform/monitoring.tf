@@ -46,8 +46,10 @@ resource "helm_release" "kube_prometheus_stack" {
     }
     # Grafana es opcional (LAB-150): consume ~0,7 GiB del nodo de 8,8 GiB. El ambiente dev la desactiva por defecto.
     grafana = {
-      enabled   = var.grafana_enabled
-      resources = { requests = { cpu = "50m", memory = "128Mi" } }
+      enabled = var.grafana_enabled
+      # Contraseña fija en dev local (como Argo CD): la que genera el chart cambia en cada instalación.
+      adminPassword = "admin"
+      resources     = { requests = { cpu = "50m", memory = "128Mi" } }
     }
   })]
 
