@@ -21,6 +21,28 @@ uso local con docker compose están en `docs/observabilidad.md` de `shoplab-help
   `shoplab-helpdesk` en `main`, con `prune`, `selfHeal` y `ServerSideApply`. Un dashboard fusionado allí llega solo al
   clúster; la PR de `shoplab-helpdesk` debe fusionarse antes que la que añade esta Application.
 
+## Componentes del plano de control que no se vigilan (LAB-149)
+
+`monitoring.tf` desactiva `kubeControllerManager`, `kubeScheduler` y `kubeProxy` del chart. Con el chart por defecto, un
+entorno sano tenía permanentemente `KubeControllerManagerDown`, `KubeSchedulerDown` y `KubeProxyDown` (críticas): son
+`absent(up{job="..."})` y esos jobs no tienen ningún target.
+
+- **Por qué no hay targets**: k3s ejecuta esos tres componentes dentro de su propio proceso. En `kube-system` no hay pods de
+  ellos y los `Service` que crea el chart se quedan sin endpoints.
+- **Qué se decidió**: desactivar, no exponer. Exponerlos exige abrir sus puertos de métricas en los argumentos de k3s (que
+  generan Floci o `kind`, no este repositorio) y no aporta nada a un laboratorio. Dejarlas disparadas enseña a ignorar todas
+  las alertas críticas.
+- **Qué desaparece**: sus `ServiceMonitor` y `Service`, las 6 reglas de alerta (`*Down` y `*InstanceUnreachable`), las reglas de
+  grabación del scheduler y sus tres paneles de Grafana. El chart ata todo eso a `kubeX.enabled`, así que queda coherente.
+- **Qué se conserva**: `kubelet`, `apiserver`, `coredns`, kube-state-metrics y todas las demás reglas, y `ServiceDown`.
+- **Modo `kind`**: se aplica igual. En `kind` esos componentes sí son pods, pero escuchan en `127.0.0.1` por defecto, así que
+  Prometheus tampoco los alcanza sin reconfigurarlos. Para vigilarlos allí habría que volver a activarlos y exponer sus
+  puertos; no se hace.
+- **Si hace falta volver a vigilarlos** (otro tipo de clúster): quitar esas tres líneas de `monitoring.tf` y exponer las
+  métricas de cada componente. La prueba `does_not_watch_the_components_k3s_runs_inside_its_own_process` del módulo avisará.
+
+En un entorno sano, la única alerta disparada es `Watchdog`, que está pensada para estarlo.
+
 ## La alerta BackendDown
 
 `up{job="backend",namespace="shoplab-dev"} == 0 or absent(up{...})` durante 2 minutos, severidad `critical`. El `absent()`

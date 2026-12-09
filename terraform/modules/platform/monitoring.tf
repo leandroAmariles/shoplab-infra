@@ -21,6 +21,13 @@ resource "helm_release" "kube_prometheus_stack" {
     "prometheus-node-exporter" = {
       enabled = false
     }
+    # k3s ejecuta kube-controller-manager, kube-scheduler y kube-proxy dentro de su propio proceso: no hay pods ni
+    # endpoints que Prometheus pueda descubrir. Con el chart por defecto sus jobs tienen 0 targets y las alertas
+    # KubeControllerManagerDown, KubeSchedulerDown y KubeProxyDown (críticas) se disparan siempre. Se desactiva solo la
+    # vigilancia de esos tres (ServiceMonitor, Service, reglas y paneles); kubelet, apiserver y coredns siguen igual (LAB-149).
+    kubeControllerManager = { enabled = false }
+    kubeScheduler         = { enabled = false }
+    kubeProxy             = { enabled = false }
     prometheus = {
       # kubelet y apiserver se recogen con el token proyectado del pod de Prometheus, que rota el kubelet. El chart por
       # defecto usa un Secret de token legado, y en el k3s de Floci ese token da 401: el controller-manager lo firma con

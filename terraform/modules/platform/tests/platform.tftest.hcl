@@ -330,3 +330,33 @@ run "scrapes_the_control_plane_with_the_projected_token" {
     error_message = "No debe crearse el Secret de token legado: su firma no la verifica el apiserver de Floci"
   }
 }
+
+# LAB-149: k3s ejecuta scheduler, controller-manager y kube-proxy dentro de su proceso: no hay pods ni endpoints que
+# descubrir, así que sus jobs tienen 0 targets y las alertas *Down del chart se disparan siempre (absent(up{...})).
+run "does_not_watch_the_components_k3s_runs_inside_its_own_process" {
+  command = plan
+
+  assert {
+    condition     = yamldecode(helm_release.kube_prometheus_stack.values[0]).kubeControllerManager.enabled == false
+    error_message = "kube-controller-manager no debe vigilarse por separado: en k3s no es un proceso aparte"
+  }
+
+  assert {
+    condition     = yamldecode(helm_release.kube_prometheus_stack.values[0]).kubeScheduler.enabled == false
+    error_message = "kube-scheduler no debe vigilarse por separado: en k3s no es un proceso aparte"
+  }
+
+  assert {
+    condition     = yamldecode(helm_release.kube_prometheus_stack.values[0]).kubeProxy.enabled == false
+    error_message = "kube-proxy no debe vigilarse por separado: en k3s no es un proceso aparte"
+  }
+
+  # FR-002: solo se desactivan esos tres; kubelet, apiserver y coredns siguen vigilados (valores por defecto del chart).
+  assert {
+    condition = alltrue([
+      for k in ["kubelet", "kubeApiServer", "coreDns"] :
+      try(yamldecode(helm_release.kube_prometheus_stack.values[0])[k].enabled, true)
+    ])
+    error_message = "Solo deben desactivarse kube-controller-manager, kube-scheduler y kube-proxy"
+  }
+}
