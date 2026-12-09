@@ -27,7 +27,8 @@ destroy:
 forward:
 	@bash scripts/forward.sh
 
-# Carga data/kb/*.md de shoplab-helpdesk en la base de conocimiento (POST /api/documents). make destroy borra la base: repetir tras volver a crearlo.
+# Carga data/kb/*.md de shoplab-helpdesk en la base de conocimiento (POST /api/documents) y sincroniza el catálogo de productos con el
+# índice de búsqueda (~11 min con GPU la primera vez; ~1,5 min al repetir). make destroy borra la base: repetir tras volver a crearlo.
 seed:
 	@bash scripts/seed.sh
 
@@ -83,6 +84,7 @@ test-policies:
 # Decisión de omitir la prueba de humo en el commit automático de despliegue de dev (sin emulador ni herramientas extra).
 test-ci-scripts:
 	@bash scripts/tests/ensure-secrets.test.sh
+	@bash scripts/tests/catalog-sync.test.sh
 
 # Reglas de alerta de los servicios (LAB-102): promtool check + test rules sobre la PrometheusRule renderizada.
 prom-rules: kustomize
