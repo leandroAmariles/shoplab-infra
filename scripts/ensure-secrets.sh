@@ -30,6 +30,7 @@ value_for() {
     LANGFUSE_INIT_PROJECT_PUBLIC_KEY) printf 'pk-lf-%s' "$(rand_hex 16)" ;;
     LANGFUSE_INIT_PROJECT_SECRET_KEY) printf 'sk-lf-%s' "$(rand_hex 16)" ;;
     LITELLM_MASTER_KEY | LITELLM_KEY_*) printf 'sk-%s' "$(rand_hex 16)" ;;   # sk-…, sin change-me ni local (el Job los rechaza)
+    LANGFUSE_INIT_USER_PASSWORD) printf 'admin' ;;                 # fija en dev local, como la de Argo CD y Grafana
     EVAL_PERSISTENCE_TOKEN) rand_hex 32 ;;                        # 64 hexadecimales, sin caracteres especiales
     *) rand_hex 16 ;;
   esac

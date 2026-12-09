@@ -98,7 +98,7 @@ for key in LITELLM_MASTER_KEY LITELLM_KEY_BACKEND LITELLM_KEY_INGEST LITELLM_KEY
   [[ "$value" =~ ^sk-[0-9a-f]{32}$ ]] && [[ "$value" != *change-me* ]] && [[ "$value" != *local* ]]
   expect "$key: sk-… sin marcadores change-me ni local (el Job los rechaza en dev)" "$?"
 done
-[[ "$(value_of "$f" LANGFUSE_INIT_USER_PASSWORD)" =~ ^[0-9a-zA-Z]{8,}$ ]]; expect "contraseña del usuario inicial: sin caracteres especiales" "$?"
+[[ "$(value_of "$f" LANGFUSE_INIT_USER_PASSWORD)" == admin ]]; expect "contraseña del usuario inicial: fija (admin) en dev local" "$?"
 [[ "$(value_of "$f" EVAL_PERSISTENCE_TOKEN)" =~ ^[0-9a-f]{64}$ ]]; expect "EVAL_PERSISTENCE_TOKEN son 64 hexadecimales" "$?"
 specials="$(grep -E '^[[:space:]]*(langfuse|litellm|eval)' "$f" | grep -oE "$bs$q[A-Z_]+$bs$q:$bs$q[^$bs]*" | sed 's/.*:\\"//' | grep -cE '[^0-9a-zA-Z-]' || true)"
 [ "${specials:-0}" -eq 0 ]; expect "ningún valor generado lleva caracteres especiales" "$?"
