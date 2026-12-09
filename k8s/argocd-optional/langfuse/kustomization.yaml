@@ -1,0 +1,6 @@
+# Componente opcional de la Application raíz (LAB-150). Terraform lo añade a `spec.source.kustomize.components` de la raíz
+# solo si Langfuse está pedido; sin él, la raíz no conoce esta Application y Langfuse no se despliega.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+  - application-langfuse.yaml

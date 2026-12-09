@@ -76,18 +76,24 @@ forward() { # nombre namespace servicio puerto-local puerto-servicio host-para-p
   failed="$failed $1 ($4)"
 }
 
+# Componentes opcionales de dev (LAB-150: Grafana y Langfuse). Si su Service no existe porque están apagados, se omite el
+# túnel sin error: no es un fallo del entorno. Activarlos: make up OPTIONAL_COMPONENTS="langfuse grafana".
+forward_optional() { # mismos argumentos que forward
+  if kc -n "$2" get svc "$3" >/dev/null 2>&1; then forward "$@"; else printf -v "st_$1" apagado; fi
+}
+
 if_up() { # puerto host ("tcp" = sin HTTP)
   if [ "$2" = tcp ]; then wait_tcp "$1"; else wait_http "$1" "$2"; fi
 }
 
 forward ingress ingress-nginx ingress-nginx-controller "$INGRESS_PORT" 80 argocd.localtest.me
 # La observabilidad es opcional para probar la app: si un servicio no existe aún, solo se avisa.
-forward grafana monitoring kube-prometheus-stack-grafana 3000 80
+forward_optional grafana monitoring kube-prometheus-stack-grafana 3000 80
 forward prometheus monitoring kube-prometheus-stack-prometheus 9090 9090
 # Gateway de modelos y Langfuse: los usa `make quality` (LAB-29) y sirven para inspeccionar trazas. Van en el namespace de la app.
 # LiteLLM responde 401/404 a la raíz sin clave, y cualquier código distinto de 000 prueba que el túnel funciona.
 forward litellm shoplab-dev litellm 4000 4000
-forward langfuse shoplab-dev langfuse-web 3001 3000
+forward_optional langfuse shoplab-dev langfuse-web 3001 3000
 forward alertmanager monitoring kube-prometheus-stack-alertmanager 9093 9093
 # Postgres para clientes SQL del host. Si el Service `postgres` tiene selector, hay un pod: túnel al 5433 (el 5432 lo
 # ocupa el Postgres de Docker de shoplab-helpdesk). Si no tiene (dev lo sirve desde Docker, ver docs/kustomize.md), no hay
@@ -103,7 +109,10 @@ else
   pg_pass="kubectl --kubeconfig $KUBECONFIG_FILE -n shoplab-dev get secret postgres-credentials -o jsonpath='{.data.POSTGRES_PASSWORD}' | base64 -d"
 fi
 
-mark() { local v="st_$1"; [ "${!v:-}" = ok ] && printf 'ok   ' || printf 'FALLO'; }
+mark() { # ok / apagado (componente opcional sin desplegar) / FALLO
+  local v="st_$1"
+  case "${!v:-}" in ok) printf 'ok   ' ;; apagado) printf 'off  ' ;; *) printf 'FALLO' ;; esac
+}
 # Floci no pasa por port-forward (compose publica 4566 y la consola 4500): solo se comprueba que respondan.
 curl -fsS -m 3 "$EMULATOR_URL/_localstack/health" >/dev/null 2>&1 && st_floci=ok || st_floci=FALLO
 curl -s -m 3 -w '%{http_code}' "http://127.0.0.1:4500/" 2>/dev/null | grep -qv 000 && st_console=ok || st_console=FALLO

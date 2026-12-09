@@ -26,6 +26,8 @@ http_code() { curl -s -m 5 -o /dev/null -w '%{http_code}' "$@" 2>/dev/null || tr
   || die "la API no responde en el ingress (127.0.0.1:$INGRESS_PORT): ¿make up, make forward y make seed?"
 code="$(http_code http://127.0.0.1:4000/health/liveliness)"
 { [ -n "$code" ] && [ "$code" != 000 ]; } || die "LiteLLM no responde en localhost:4000: ejecuta make forward"
+# Langfuse es opcional en dev desde LAB-150: sin él no hay túnel que arreglar, hay que pedirlo.
+kubectl --kubeconfig "$KUBECONFIG_FILE" -n "$NAMESPACE" get deploy/langfuse-web >/dev/null 2>&1   || die "Langfuse no está desplegado (es opcional en dev, LAB-150): make up OPTIONAL_COMPONENTS=langfuse (ver docs/capacidad-dev.md)"
 code="$(http_code http://127.0.0.1:3001/api/public/health)"
 { [ -n "$code" ] && [ "$code" != 000 ]; } || die "Langfuse no responde en localhost:3001: ejecuta make forward"
 

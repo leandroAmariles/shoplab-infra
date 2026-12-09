@@ -97,13 +97,26 @@ resource "helm_release" "argo_cd" {
   ]
 }
 
+locals {
+  # Componentes opcionales (LAB-150): kustomize los añade a lo que sincroniza la raíz (otras Application, como la de
+  # Langfuse). Sin ellos, el manifiesto de git llega tal cual.
+  argocd_initial_app = merge(var.argocd_initial_app, {
+    spec = merge(var.argocd_initial_app.spec, {
+      source = merge(
+        var.argocd_initial_app.spec.source,
+        { for k, v in { kustomize = { components = var.argocd_components } } : k => v if length(var.argocd_components) > 0 }
+      )
+    })
+  })
+}
+
 resource "helm_release" "argocd_initial_app" {
   name      = "argocd-initial-app"
   namespace = "argocd"
   chart     = "${path.module}/charts/argocd-application"
 
   values = [yamlencode({
-    application = var.argocd_initial_app
+    application = local.argocd_initial_app
   })]
 
   wait    = true

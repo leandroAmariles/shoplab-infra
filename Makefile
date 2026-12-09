@@ -10,7 +10,8 @@ bootstrap:
 	@bash scripts/bootstrap.sh
 	@bash scripts/init-env.sh
 
-# Crea el entorno o reanuda el que `make down` dejó detenido, y abre los túneles.
+# Crea el entorno o reanuda el que `make down` dejó detenido, y abre los túneles. Langfuse y Grafana son opcionales (LAB-150,
+# docs/capacidad-dev.md): make up OPTIONAL_COMPONENTS="langfuse grafana" (o none para quitarlos); la elección se conserva.
 up:
 	@bash scripts/up.sh
 
@@ -85,6 +86,7 @@ test-policies:
 test-ci-scripts:
 	@bash scripts/tests/ensure-secrets.test.sh
 	@bash scripts/tests/catalog-sync.test.sh
+	@bash scripts/tests/optional-components.test.sh
 
 # Reglas de alerta de los servicios (LAB-102): promtool check + test rules sobre la PrometheusRule renderizada.
 prom-rules: kustomize

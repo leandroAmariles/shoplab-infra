@@ -360,3 +360,63 @@ run "does_not_watch_the_components_k3s_runs_inside_its_own_process" {
     error_message = "Solo deben desactivarse kube-controller-manager, kube-scheduler y kube-proxy"
   }
 }
+
+# LAB-150: Grafana y Langfuse son opcionales en dev; sin ellos el nodo (8,8 GiB) queda por debajo del 80 % de memoria.
+run "installs_grafana_by_default" {
+  command = plan
+
+  assert {
+    condition     = yamldecode(helm_release.kube_prometheus_stack.values[0]).grafana.enabled == true
+    error_message = "Grafana debe instalarse por defecto en el módulo; es el ambiente quien lo desactiva"
+  }
+}
+
+run "does_not_install_grafana_when_disabled" {
+  command = plan
+
+  variables {
+    grafana_enabled = false
+  }
+
+  assert {
+    condition     = yamldecode(helm_release.kube_prometheus_stack.values[0]).grafana.enabled == false
+    error_message = "Con grafana_enabled = false no debe instalarse Grafana"
+  }
+}
+
+run "keeps_the_root_application_untouched_without_components" {
+  command = plan
+
+  assert {
+    condition     = !can(yamldecode(helm_release.argocd_initial_app.values[0]).application.spec.source.kustomize)
+    error_message = "Sin componentes opcionales la Application raíz no debe llevar bloque kustomize"
+  }
+}
+
+run "adds_the_optional_components_to_the_root_application" {
+  command = plan
+
+  variables {
+    argocd_components = ["../argocd-optional/langfuse"]
+  }
+
+  assert {
+    condition     = yamldecode(helm_release.argocd_initial_app.values[0]).application.spec.source.kustomize.components == ["../argocd-optional/langfuse"]
+    error_message = "La Application raíz debe sincronizar los componentes opcionales pedidos"
+  }
+
+  assert {
+    condition     = yamldecode(helm_release.argocd_initial_app.values[0]).application.spec.source.path == "k8s/argocd"
+    error_message = "Añadir componentes no debe cambiar el directorio que sincroniza la raíz"
+  }
+}
+
+run "rejects_a_component_outside_the_optional_directory" {
+  command = plan
+
+  variables {
+    argocd_components = ["../../etc/passwd"]
+  }
+
+  expect_failures = [var.argocd_components]
+}

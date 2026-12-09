@@ -1,0 +1,22 @@
+# Langfuse del ambiente dev (LAB-64). Es opcional desde LAB-150: consume ~2,3 GiB del nodo de 8,8 GiB, así que no va en el
+# overlay dev. Lo despliega su propia Application (`shoplab-langfuse`, k8s/argocd-optional/langfuse), que Terraform añade a
+# la raíz solo cuando se pide (`make up OPTIONAL_COMPONENTS=langfuse`, ver docs/capacidad-dev.md).
+# Los secretos salen de /shoplab/dev/langfuse. `langfuse-credentials` usa dataFrom (sin /spec/data).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: shoplab-dev
+resources:
+- ../../base/langfuse
+labels:
+- pairs:
+    app.kubernetes.io/part-of: shoplab
+    app.kubernetes.io/environment: dev
+patches:
+- path: resources.yaml
+- patch: |-
+    - op: replace
+      path: /spec/dataFrom/0/extract/key
+      value: /shoplab/dev/langfuse
+  target:
+    kind: ExternalSecret
+    name: langfuse-credentials

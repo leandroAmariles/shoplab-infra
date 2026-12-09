@@ -24,7 +24,7 @@ images:
 # a no tener selector para que lo sirva el EndpointSlice del host.
 # Ollama corre en el Docker del host (ver ollama-host.yaml): se quitan el StatefulSet y su configuración, y el Service
 # `ollama` pasa a no tener selector para que lo sirva el EndpointSlice del host.
-# Langfuse (LAB-64): los secretos salen de /shoplab/dev/langfuse. `langfuse-credentials` usa dataFrom (sin /spec/data).
+# Langfuse (LAB-64, opcional desde LAB-150): su configuración vive en k8s/optional/langfuse.
 # Gateway de modelos (LAB-84): los secretos salen de /shoplab/dev/litellm. `litellm-credentials` usa dataFrom.
 patches:
 - path: patches/resources.yaml
@@ -89,13 +89,6 @@ patches:
   target:
     kind: Service
     name: ollama
-- patch: |-
-    - op: replace
-      path: /spec/dataFrom/0/extract/key
-      value: /shoplab/dev/langfuse
-  target:
-    kind: ExternalSecret
-    name: langfuse-credentials
 - patch: |-
     - op: replace
       path: /spec/dataFrom/0/extract/key
