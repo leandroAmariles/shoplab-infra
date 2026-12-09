@@ -12,10 +12,7 @@ resources:
 # LAB-130: with 100m this service took the CPU ClickHouse needed on the dev node (1930m allocatable). The old pod goes
 # first, so a rollout never needs room for two.
 patches:
-- target:
-    kind: Deployment
-    name: eval-service
-  patch: |-
+- patch: |-
     - op: add
       path: /spec/strategy
       value:
@@ -26,8 +23,11 @@ patches:
     - op: replace
       path: /spec/template/spec/containers/0/resources/requests/cpu
       value: 25m
+  target:
+    kind: Deployment
+    name: eval-service
 
 images:
 - name: ghcr.io/leandroamariles/eval-service
   newName: ghcr.io/leandroamariles/eval-service
-  newTag: v0.1.0
+  newTag: v0.1.1
