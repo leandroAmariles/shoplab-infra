@@ -9,6 +9,19 @@ con un EKS local, ingress-nginx, External Secrets Operator, Argo CD y kube-prome
 
 Uso previsto: `make up` crea o reanuda el entorno; `make down` lo detiene sin borrar volúmenes; `make destroy` lo borra.
 
+Tras crear un entorno nuevo (o tras `make destroy`), `make seed` prepara los datos: sube los documentos de la base de
+conocimiento y sincroniza el catálogo de productos con el índice de búsqueda (LAB-147). Sin ese paso, la búsqueda de
+productos devuelve `results: []`. Muestra el avance y falla con un mensaje claro si la sincronización no termina en
+`COMPLETED`.
+
+| | Duración aproximada |
+| --- | --- |
+| Primera vez (32.951 productos) | ~11 minutos con GPU; varias veces más en CPU (sube `CATALOG_SYNC_TIMEOUT`, 3600 s por defecto) |
+| Repetirlo con el catálogo ya indexado | ~1,5 minutos: no recalcula lo que no cambió |
+
+Si se interrumpe (Ctrl+C), la sincronización sigue en el servidor: repetir `make seed` espera a la que está en marcha.
+Sin clúster (`make up-all` en `shoplab-helpdesk`): `INGRESS_PORT=8080 bash scripts/catalog-sync.sh`.
+
 ## Pipeline de CI (LAB-99)
 
 Cada pull request y cada push a `main` ejecutan `.github/workflows/ci.yml`. La lógica de cada control vive en
