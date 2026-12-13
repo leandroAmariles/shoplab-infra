@@ -26,5 +26,8 @@ configMapGenerator:
       - SHOPLAB_CHAT_PROMPTS_BASE_URL=http://langfuse-web:3000
       - SHOPLAB_CHAT_PROMPTS_PUBLISH_MISSING=true
       - SHOPLAB_CHAT_INTENT_ROUTING_ENABLED=true
+      # Clasificador de intencion (LAB-121): reglas hasta que ml-service este desplegado (LAB-123) y la comparativa lo decida.
+      - SHOPLAB_CHAT_INTENT_ROUTING_CLASSIFIER=rules
+      - SHOPLAB_CHAT_INTENT_ROUTING_MODEL_BASE_URL=http://ml-service:8000
       - SHOPLAB_CHAT_RAG_SEARCH_MODE=vector
       - LOGGING_LEVEL_ROOT=INFO
