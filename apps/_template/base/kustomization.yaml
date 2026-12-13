@@ -8,3 +8,14 @@ resources:
 
 commonLabels:
   app.kubernetes.io/part-of: shoplab
+
+# Replace SERVICE_NAME with the name of the service (e.g. eval-service) and DB_NAME with its short name (e.g. eval),
+# which names its database, its role and the key of its password in Secrets Manager.
+configMapGenerator:
+  - name: SERVICE_NAME-config
+    literals:
+      - MANAGEMENT_ENDPOINT_HEALTH_PROBES_ENABLED=true
+      # JDBC is only for Flyway; the application reads and writes over R2DBC (ADR-0041).
+      - POSTGRES_URL=jdbc:postgresql://postgres:5432/DB_NAME
+      - R2DBC_URL=r2dbc:postgresql://postgres:5432/DB_NAME
+      - POSTGRES_USER=DB_NAME
