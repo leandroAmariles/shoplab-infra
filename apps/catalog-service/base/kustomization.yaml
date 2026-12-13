@@ -16,5 +16,6 @@ configMapGenerator:
     literals:
       - MANAGEMENT_ENDPOINT_HEALTH_PROBES_ENABLED=true
       - POSTGRES_URL=jdbc:postgresql://postgres:5432/catalog
+      - R2DBC_URL=r2dbc:postgresql://postgres:5432/catalog
       - POSTGRES_USER=catalog
       - LOGGING_LEVEL_ROOT=INFO

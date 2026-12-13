@@ -16,6 +16,7 @@ configMapGenerator:
     literals:
       - MANAGEMENT_ENDPOINT_HEALTH_PROBES_ENABLED=true
       - POSTGRES_URL=jdbc:postgresql://postgres:5432/chat
+      - R2DBC_URL=r2dbc:postgresql://postgres:5432/chat
       - POSTGRES_USER=chat
       - SPRING_AI_OPENAI_BASE_URL=http://litellm:4000/v1
       - SHOPLAB_RETRIEVAL_CLIENT_BASE_URL=http://retrieval-service:8080
