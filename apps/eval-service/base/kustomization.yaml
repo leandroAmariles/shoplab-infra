@@ -17,6 +17,7 @@ configMapGenerator:
     literals:
       - MANAGEMENT_ENDPOINT_HEALTH_PROBES_ENABLED=true
       - POSTGRES_URL=jdbc:postgresql://postgres:5432/eval
+      - R2DBC_URL=r2dbc:postgresql://postgres:5432/eval
       - POSTGRES_USER=eval
       - SHOPLAB_CHAT_SETTINGS_CLIENT_BASE_URL=http://chat-service:8080
       - SHOPLAB_CHAT_SETTINGS_CLIENT_TIMEOUT=5s
