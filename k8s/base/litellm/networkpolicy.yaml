@@ -25,6 +25,14 @@ spec:
         - podSelector:
             matchLabels:
               app.kubernetes.io/name: litellm-bootstrap-keys
+        # Prometheus (LAB-65): recoge /metrics/ por el puerto de toda la API, asi que se acota por pod ademas de por namespace.
+        # Los dos selectores van en el mismo elemento: se deben cumplir ambos.
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: prometheus
       ports:
         - port: 4000
           protocol: TCP

@@ -10,14 +10,22 @@ uso local con docker compose están en `docs/observabilidad.md` de `shoplab-help
 | kube-prometheus-stack con Alertmanager activo | `terraform/modules/platform/monitoring.tf` | Terraform (`make up`) |
 | `ServiceMonitor/backend` | `k8s/base/backend/servicemonitor.yaml` | Argo CD (`shoplab-dev`) |
 | `PrometheusRule/backend` (alerta `BackendDown`) | `k8s/base/backend/prometheusrule.yaml` | Argo CD (`shoplab-dev`) |
+| `ServiceMonitor/litellm` (tokens, coste y salud del gateway de modelos, LAB-65) | `k8s/base/litellm/servicemonitor.yaml` | Argo CD (`shoplab-dev`) |
 | Grafana (opcional, LAB-150: `make up OPTIONAL_COMPONENTS=grafana`) | `terraform/modules/platform/monitoring.tf` | Terraform (`make up`) |
-| Dashboards de Grafana (3 `ConfigMap` en `monitoring`) | `infra/observability/` de **shoplab-helpdesk** | Argo CD (`shoplab-observability`) |
+| Dashboards de Grafana (5 `ConfigMap` en `monitoring`: JVM, HTTP, Pods, Health y LLM & Cost) | `infra/observability/` de **shoplab-helpdesk** | Argo CD (`shoplab-observability`) |
 
 - Prometheus selecciona **todos** los `ServiceMonitor` y `PrometheusRule` (`serviceMonitorSelectorNilUsesHelmValues` y
   `ruleSelectorNilUsesHelmValues` en `false`): no hace falta la etiqueta `release: kube-prometheus-stack` en los manifiestos.
 - Alertmanager pide 10m de CPU y 32Mi de memoria, sin almacenamiento (el k3s de Floci no trae `StorageClass`) y sin receptores.
 - El `ServiceMonitor` recoge el puerto `http` del `Service` `backend` en `/actuator/prometheus` cada 30 s; el `job` es `backend`.
   El ingress no publica esa ruta (solo `/api` y `/`).
+- El `ServiceMonitor/litellm` recoge el puerto `http` del `Service` `litellm` en `/metrics/` (con la barra final: sin ella
+  redirige) cada 30 s; el `job` es `litellm`. `/metrics/` no pide clave
+  ([ADR-0042](https://github.com/leandroAmariles/shoplab-helpdesk/blob/main/docs/adr/0042-metricas-de-litellm-sin-autenticacion.md)
+  de `shoplab-helpdesk`): la `NetworkPolicy` `litellm-ingress` admite solo a los pods `app.kubernetes.io/name: prometheus` del
+  namespace `monitoring`. Las etiquetas que identifican al llamante las excluye la configuración del gateway.
+- En `dev` Prometheus guarda 6 h y sin volumen: `ShopLab · LLM & Cost` muestra como mucho las últimas 6 h y las pierde al
+  reiniciar Prometheus. Grafana no se instala por defecto: `make up OPTIONAL_COMPONENTS=grafana`.
 - La Application `shoplab-observability` (`k8s/argocd/application-observability.yaml`) lee `infra/observability` de
   `shoplab-helpdesk` en `main`, con `prune`, `selfHeal` y `ServerSideApply`. Un dashboard fusionado allí llega solo al
   clúster; la PR de `shoplab-helpdesk` debe fusionarse antes que la que añade esta Application.
