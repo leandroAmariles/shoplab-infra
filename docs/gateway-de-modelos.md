@@ -12,7 +12,8 @@ La decisión y el diseño están en `shoplab-helpdesk` (ADR-0023 y `docs/gateway
 | `Job litellm-bootstrap-keys` (hook `PostSync` de Argo CD) | Crea o actualiza las claves virtuales; idempotente. |
 | `ExternalSecret litellm-credentials` | `/shoplab/dev/litellm`: `LITELLM_MASTER_KEY`, `LITELLM_KEY_BACKEND`, `LITELLM_KEY_INGEST`, `LITELLM_KEY_EVAL` (la de la evaluación de calidad, LAB-29), `POSTGRES_PASSWORD` y, opcional, `CLOUD_PROVIDER_API_KEY`. |
 | `ExternalSecret backend-litellm` | Entrega la clave virtual del backend (`SPRING_AI_OPENAI_API_KEY`). |
-| `NetworkPolicy` | Solo `backend`, `ingest` y el Job llegan a `litellm`; solo `litellm` llega a su Postgres. En `dev`, `backend` e `ingest` no pueden salir hacia el puerto de Ollama del host. |
+| `ServiceMonitor litellm` | Prometheus recoge `/metrics/` (tokens, coste y salud por modelo) cada 30 s; lo muestra `ShopLab · LLM & Cost` (LAB-65). |
+| `NetworkPolicy` | Solo `backend`, `ingest`, el Job y el Prometheus de `monitoring` llegan a `litellm`; solo `litellm` llega a su Postgres. En `dev`, `backend` e `ingest` no pueden salir hacia el puerto de Ollama del host. |
 
 ## Secretos
 
