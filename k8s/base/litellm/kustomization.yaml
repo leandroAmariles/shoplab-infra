@@ -8,6 +8,7 @@ resources:
   - deployment.yaml
   - job-bootstrap-keys.yaml
   - networkpolicy.yaml
+  - servicemonitor.yaml
 configMapGenerator:
   # La misma configuración que usa docker compose (infra/litellm de shoplab-helpdesk): se copia con
   # scripts/sync-litellm-files.sh, así hay una sola fuente. El hash del nombre reinicia el gateway al cambiarla.

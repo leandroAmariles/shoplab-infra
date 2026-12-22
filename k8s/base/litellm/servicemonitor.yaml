@@ -1,0 +1,20 @@
+# Prometheus recoge las metricas del gateway de modelos (LAB-65): tokens, coste de referencia, peticiones, latencia, errores y
+# fallbacks por modelo y consumidor. Los muestra el dashboard `ShopLab · LLM & Cost` de shoplab-helpdesk. Selecciona el Service
+# `litellm` por su etiqueta y usa el puerto con nombre `http`; el `job` resultante es `litellm`.
+# /metrics/ no pide clave (ADR-0042 de shoplab-helpdesk) y lleva la barra final: sin ella redirige. Las etiquetas que identifican
+# al llamante las excluye `prometheus_exclude_labels` de la configuracion del gateway. La NetworkPolicy `litellm-ingress` solo
+# admite al Prometheus del namespace `monitoring`.
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: litellm
+  labels:
+    app.kubernetes.io/name: litellm
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: litellm
+  endpoints:
+    - port: http
+      path: /metrics/
+      interval: 30s
