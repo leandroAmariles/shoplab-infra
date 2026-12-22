@@ -46,4 +46,4 @@ patches:
 images:
 - name: ghcr.io/leandroamariles/gateway
   newName: ghcr.io/leandroamariles/gateway
-  newTag: v0.1.0
+  newTag: v0.2.0
