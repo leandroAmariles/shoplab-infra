@@ -79,8 +79,12 @@ router_settings:
   cooldown_time: 30
 
 litellm_settings:
-  # Una linea JSON por peticion, sin contenido (contracts/log-schema.md).
-  callbacks: shoplab_callbacks.shoplab_logger
+  # Una linea JSON por peticion, sin contenido (contracts/log-schema.md), y las metricas de Prometheus (LAB-65).
+  callbacks: [shoplab_callbacks.shoplab_logger, prometheus]
+  # Prometheus recoge /metrics/ dentro de la red de compose o del cluster sin guardar una credencial del gateway
+  # (ADR-0042). Por eso el puerto se publica solo en loopback y las etiquetas que identifican al llamante no salen.
+  require_auth_for_metrics_endpoint: false
+  prometheus_exclude_labels: [hashed_api_key, client_ip, user_agent, user, user_email, end_user, api_base, route]
   # Ningun callback recibe el texto de preguntas ni respuestas (FR-026).
   turn_off_message_logging: true
   # Un fallo a mitad de la respuesta no se reinicia con otro modelo (edge case de la spec).
