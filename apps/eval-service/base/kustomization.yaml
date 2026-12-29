@@ -18,6 +18,10 @@ configMapGenerator:
       - MANAGEMENT_ENDPOINT_HEALTH_PROBES_ENABLED=true
       - POSTGRES_URL=jdbc:postgresql://postgres:5432/eval
       - R2DBC_URL=r2dbc:postgresql://postgres:5432/eval
+      # Persistence adapter (ADR-0041, LAB-136): dev stays on JDBC until r2dbc is activated with a
+      # single commit here (LAB-142). The service defaults to r2dbc, so this must be set before the
+      # release that adds the R2DBC adapters reaches dev.
+      - SHOPLAB_PERSISTENCE_MODE=jdbc
       - POSTGRES_USER=eval
       - SHOPLAB_CHAT_SETTINGS_CLIENT_BASE_URL=http://chat-service:8080
       - SHOPLAB_CHAT_SETTINGS_CLIENT_TIMEOUT=5s
