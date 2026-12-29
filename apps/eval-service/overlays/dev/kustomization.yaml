@@ -30,4 +30,4 @@ patches:
 images:
 - name: ghcr.io/leandroamariles/eval-service
   newName: ghcr.io/leandroamariles/eval-service
-  newTag: v0.1.1
+  newTag: v0.2.0
