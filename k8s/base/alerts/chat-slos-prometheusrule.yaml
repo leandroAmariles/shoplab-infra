@@ -1,0 +1,95 @@
+# Alertas de ruptura de los SLOs del chat (LAB-97). Definiciones y umbrales: docs/capacidad-chat.md de shoplab-helpdesk;
+# el dashboard «ShopLab · Chat SLOs» usa las mismas consultas. Los umbrales de latencia (4 s y 20 s) dependen del hardware
+# y los histogramas de chat-service terminan en 30 s. Cada regla exige al menos 5 eventos en su ventana. Se prueban con
+# rules-tests/chat-slos.test.yaml.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: chat-slos
+  labels:
+    app.kubernetes.io/name: chat-slos
+spec:
+  groups:
+    - name: chat-slos
+      rules:
+        - alert: ChatFirstTokenLatencySLOBreach
+          expr: |
+            histogram_quantile(
+              0.95,
+              sum by (le) (rate(shoplab_chat_first_token_seconds_bucket{namespace="shoplab-dev"}[5m]))
+            ) > 4
+            and
+            sum(increase(shoplab_chat_first_token_seconds_count{namespace="shoplab-dev"}[5m])) >= 5
+          for: 5m
+          labels:
+            severity: warning
+            slo: ttft_p95
+            service: chat-service
+          annotations:
+            summary: El tiempo al primer token (p95) del chat supera el SLO
+            description: >-
+              El p95 del tiempo al primer token del chat en shoplab-dev lleva más de 5 minutos por encima de 4 s
+              (valor actual: {{ $value | humanizeDuration }}). Revisa el dashboard «ShopLab · Chat SLOs» y el estado de Ollama/LiteLLM.
+
+        - alert: ChatTurnLatencySLOBreach
+          expr: |
+            histogram_quantile(
+              0.95,
+              sum by (le) (rate(shoplab_chat_response_seconds_bucket{namespace="shoplab-dev", outcome="completed"}[5m]))
+            ) > 20
+            and
+            sum(increase(shoplab_chat_response_seconds_count{namespace="shoplab-dev", outcome="completed"}[5m])) >= 5
+          for: 5m
+          labels:
+            severity: warning
+            slo: turn_latency_p95
+            service: chat-service
+          annotations:
+            summary: La latencia por turno (p95) del chat supera el SLO
+            description: >-
+              El p95 de duración de turnos completados del chat en shoplab-dev lleva más de 5 minutos por encima de 20 s
+              (valor actual: {{ $value | humanizeDuration }}). Revisa el dashboard «ShopLab · Chat SLOs» y la carga de Ollama.
+
+        - alert: ChatErrorRateSLOBreach
+          expr: |
+            (
+              sum(rate(shoplab_chat_response_seconds_count{namespace="shoplab-dev", outcome="error"}[5m]))
+              /
+              (sum(rate(shoplab_chat_response_seconds_count{namespace="shoplab-dev", outcome!="cancelled"}[5m])) > 0)
+            ) > 0.02
+            and
+            sum(increase(shoplab_chat_response_seconds_count{namespace="shoplab-dev", outcome!="cancelled"}[5m])) >= 5
+          for: 5m
+          labels:
+            severity: critical
+            slo: error_rate
+            service: chat-service
+          annotations:
+            summary: La tasa de error del chat supera el SLO del 2 %
+            description: >-
+              La tasa de error de turnos del chat en shoplab-dev supera el 2 % desde hace más de 5 minutos
+              (valor actual: {{ $value | humanizePercentage }}). Revisa «ShopLab · Chat SLOs», los logs de chat-service y LiteLLM.
+
+        - alert: ChatCostPerConversationSLOBreach
+          # Coste de referencia de una conversacion de 3 turnos. Solo claves chat-*: el gasto de retrieval-* incluye la
+          # indexacion de `make seed` y dispararia la alerta sin trafico de chat.
+          expr: |
+            (
+              3 * (
+                sum(increase(litellm_spend_metric_total{namespace="shoplab-dev", api_key_alias=~"chat-.*"}[15m]))
+                /
+                (sum(increase(shoplab_chat_turns_total{namespace="shoplab-dev"}[15m])) > 0)
+              )
+            ) > 0.005
+            and
+            sum(increase(shoplab_chat_turns_total{namespace="shoplab-dev"}[15m])) >= 5
+          for: 10m
+          labels:
+            severity: warning
+            slo: cost_per_conversation
+            service: chat-service
+          annotations:
+            summary: El coste de referencia por conversación del chat supera el SLO
+            description: >-
+              El coste medio estimado por conversación de 3 turnos en shoplab-dev supera $0.005 USD desde hace más de 10 minutos
+              (valor actual: ${{ printf "%.5f" $value }} USD). Revisa «ShopLab · Chat SLOs» y «ShopLab · LLM & Cost».
