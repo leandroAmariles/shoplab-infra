@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Valida y prueba las reglas de alerta de los servicios (LAB-102). Extrae la PrometheusRule del overlay dev ya renderizado
+# Valida y prueba las reglas de alerta de los servicios (LAB-102). Extrae las PrometheusRule del overlay dev ya renderizado
 # por scripts/kustomize-build.sh (RENDER_DIR), la comprueba con `promtool check rules` y ejecuta las pruebas de
 # rules-tests/*.test.yaml con `promtool test rules`. Falla si el overlay no contiene ninguna PrometheusRule.
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
@@ -18,8 +18,11 @@ tests=("$ROOT"/rules-tests/*.test.yaml)
 [ "${#tests[@]}" -gt 0 ] || die "no hay pruebas de reglas en rules-tests/"
 
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
-yq eval --no-doc 'select(.kind == "PrometheusRule") | .spec' "$rendered" > "$tmp/rules.yaml"
-[ -s "$tmp/rules.yaml" ] || die "el overlay dev no contiene ninguna PrometheusRule"
+# Los `groups` de todas las PrometheusRule se unen en un solo documento (LAB-97): concatenar los `spec` repetiria la clave.
+yq eval 'select(.kind == "PrometheusRule") | .spec' "$rendered" \
+  | yq eval-all '. as $item ireduce ({}; . *+ $item)' - > "$tmp/rules.yaml"
+[ -s "$tmp/rules.yaml" ] && [ "$(yq eval '.groups | length' - < "$tmp/rules.yaml")" -gt 0 ] \
+  || die "el overlay dev no contiene ninguna PrometheusRule"
 
 # promtool resuelve rule_files respecto al archivo de prueba: se copian juntos y se ejecuta dentro de $tmp, con rutas
 # relativas, para no depender de cómo representa las rutas temporales el sistema (Git Bash en Windows).

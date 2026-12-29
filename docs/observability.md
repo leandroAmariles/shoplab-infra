@@ -12,7 +12,8 @@ uso local con docker compose están en `docs/observabilidad.md` de `shoplab-help
 | `PrometheusRule/backend` (alerta `BackendDown`) | `k8s/base/backend/prometheusrule.yaml` | Argo CD (`shoplab-dev`) |
 | `ServiceMonitor/litellm` (tokens, coste y salud del gateway de modelos, LAB-65) | `k8s/base/litellm/servicemonitor.yaml` | Argo CD (`shoplab-dev`) |
 | Grafana (opcional, LAB-150: `make up OPTIONAL_COMPONENTS=grafana`) | `terraform/modules/platform/monitoring.tf` | Terraform (`make up`) |
-| Dashboards de Grafana (5 `ConfigMap` en `monitoring`: JVM, HTTP, Pods, Health y LLM & Cost) | `infra/observability/` de **shoplab-helpdesk** | Argo CD (`shoplab-observability`) |
+| `PrometheusRule/chat-slos` (4 alertas de los SLOs del chat, LAB-97) | `k8s/base/alerts/chat-slos-prometheusrule.yaml` | Argo CD (`shoplab-dev`) |
+| Dashboards de Grafana (6 `ConfigMap` en `monitoring`: JVM, HTTP, Pods, Health, LLM & Cost y Chat SLOs) | `infra/observability/` de **shoplab-helpdesk** | Argo CD (`shoplab-observability`) |
 
 - Prometheus selecciona **todos** los `ServiceMonitor` y `PrometheusRule` (`serviceMonitorSelectorNilUsesHelmValues` y
   `ruleSelectorNilUsesHelmValues` en `false`): no hace falta la etiqueta `release: kube-prometheus-stack` en los manifiestos.
@@ -61,6 +62,32 @@ Prueba local, sin clúster: `make prom-rules` renderiza el overlay `dev`, extrae
 `promtool test rules` con `rules-tests/backend-down.test.yaml` (5 casos). `promtool` se fija en `versions.env`
 (`PROMTOOL_VERSION`) y lo instala `scripts/ci-install-tools.sh` en el CI. Ajustar el umbral (`for`) o la expresión exige
 actualizar esa prueba en la misma PR.
+
+## Alertas de los SLOs del chat (LAB-97)
+
+`PrometheusRule/chat-slos`, grupo `chat-slos`. Las definiciones y el porqué de cada umbral están en
+`docs/capacidad-chat.md` de `shoplab-helpdesk`.
+
+| Alerta | Condición | `for` | Severidad |
+| --- | --- | --- | --- |
+| `ChatFirstTokenLatencySLOBreach` | p95 del primer token > 4 s (5 min) | 5m | `warning` |
+| `ChatTurnLatencySLOBreach` | p95 de un turno completado > 20 s (5 min) | 5m | `warning` |
+| `ChatErrorRateSLOBreach` | turnos con error > 2 % (5 min) | 5m | `critical` |
+| `ChatCostPerConversationSLOBreach` | coste de referencia de 3 turnos > $0,005 (15 min, solo claves `chat-*`) | 10m | `warning` |
+
+Todas exigen al menos 5 eventos en su ventana. Se ven en Prometheus (`/alerts`), Alertmanager y, con
+`OPTIONAL_COMPONENTS=grafana`, en *Alerting → Alert rules* de Grafana. **No hay receptores externos**: nadie recibe un
+aviso.
+
+**Calibración** ([`docs/capacidad-chat.md`](https://github.com/leandroAmariles/shoplab-helpdesk/blob/main/docs/capacidad-chat.md)
+de `shoplab-helpdesk`): el 2026-12-29 se midió la carga en el clúster local con una RTX 5070 y se confirmaron los
+umbrales sin cambios. Con hasta 6 usuarios virtuales no hubo errores, el p95 del primer token llegó a 1,9 s y el de un
+turno a 2,6 s, y el coste de referencia por conversación a $0,0007. **No se ha medido** una máquina sin GPU ni el punto de
+saturación.
+
+`make prom-rules` une los grupos de todas las `PrometheusRule` del overlay `dev` y ejecuta `promtool check rules` y
+`promtool test rules` con `rules-tests/*.test.yaml` (las del chat, en `chat-slos.test.yaml`). Cambiar un umbral exige
+actualizar la prueba en la misma PR.
 
 ## Verlo en el clúster local
 
