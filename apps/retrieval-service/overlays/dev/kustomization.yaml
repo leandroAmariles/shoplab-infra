@@ -12,4 +12,4 @@ resources:
 images:
 - name: ghcr.io/leandroamariles/retrieval-service
   newName: ghcr.io/leandroamariles/retrieval-service
-  newTag: v0.5.1
+  newTag: v0.6.0
